@@ -1,0 +1,663 @@
+---
+/**
+ * AiAssistant.astro
+ * =================
+ * Floating chatbot — client-side keyword-matching AI assistant.
+ * Knowledge base built from portfolio data. No external API.
+ */
+import {
+  personalInfo,
+  stats,
+  technicalSkills,
+  softSkills,
+  education,
+  experiences,
+  publications,
+  certifications,
+  projects,
+  socialLinks,
+  navItems,
+} from '../data/portfolio';
+
+/* Build knowledge base as JSON for the client script */
+const knowledgeBase = JSON.stringify({
+  personal: personalInfo,
+  stats,
+  technicalSkills,
+  softSkills,
+  education,
+  experiences,
+  publications,
+  certifications,
+  projects,
+  socialLinks,
+  navItems,
+});
+
+/* Quick action chips — only for sections that have data */
+const quickActions: { label: string; query: string }[] = [
+  { label: `Qui est ${personalInfo.firstName} ?`, query: 'about' },
+  { label: 'Compétences', query: 'skills' },
+  { label: 'Formation', query: 'education' },
+];
+if (experiences.length > 0) quickActions.push({ label: 'Expérience', query: 'experience' });
+if (publications.length > 0) quickActions.push({ label: 'Publications', query: 'publications' });
+quickActions.push({ label: 'Projets', query: 'projects' });
+quickActions.push({ label: 'Contact', query: 'contact' });
+---
+
+<!-- Toggle Button -->
+<button class="ai-toggle" id="ai-toggle" aria-label="Ouvrir l'assistant AI" title="Assistant AI">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="24" height="24" class="ai-toggle__icon">
+    <path d="M12 8V4H8"/>
+    <rect width="16" height="12" x="4" y="8" rx="2"/>
+    <path d="M2 14h2"/>
+    <path d="M20 14h2"/>
+    <path d="M15 13v2"/>
+    <path d="M9 13v2"/>
+  </svg>
+  <span class="ai-toggle__ring"></span>
+</button>
+
+<!-- Chat Panel -->
+<div class="ai-panel" id="ai-panel" aria-hidden="true">
+  <div class="ai-panel__header">
+    <div class="ai-panel__header-info">
+      <div class="ai-panel__avatar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+          <path d="M12 8V4H8"/>
+          <rect width="16" height="12" x="4" y="8" rx="2"/>
+          <path d="M2 14h2"/>
+          <path d="M20 14h2"/>
+          <path d="M15 13v2"/>
+          <path d="M9 13v2"/>
+        </svg>
+      </div>
+      <div>
+        <span class="ai-panel__name">Portfolio AI</span>
+        <span class="ai-panel__status">
+          <span class="ai-panel__status-dot"></span>
+          Online
+        </span>
+      </div>
+    </div>
+    <button class="ai-panel__close" id="ai-close" aria-label="Fermer le chat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+        <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+      </svg>
+    </button>
+  </div>
+
+  <div class="ai-panel__messages" id="ai-messages">
+    <!-- Bot welcome -->
+    <div class="ai-msg ai-msg--bot">
+      <div class="ai-msg__avatar">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+          <path d="M12 8V4H8"/>
+          <rect width="16" height="12" x="4" y="8" rx="2"/>
+          <path d="M2 14h2"/>
+          <path d="M20 14h2"/>
+          <path d="M15 13v2"/>
+          <path d="M9 13v2"/>
+        </svg>
+      </div>
+      <div class="ai-msg__bubble">
+        Bonjour ! 👋 Je suis l'assistant virtuel du portfolio de <strong>{personalInfo.firstName}</strong>. Posez-moi une question ou choisissez un sujet ci-dessous !
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Actions -->
+  <div class="ai-chips" id="ai-chips">
+    {quickActions.map((action) => (
+      <button class="ai-chip" data-query={action.query}>{action.label}</button>
+    ))}
+  </div>
+
+  <!-- Input -->
+  <div class="ai-panel__input-bar">
+    <input type="text" class="ai-panel__input" id="ai-input" placeholder="Posez votre question..." autocomplete="off" />
+    <button class="ai-panel__send" id="ai-send" aria-label="Envoyer">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18">
+        <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+      </svg>
+    </button>
+  </div>
+</div>
+
+<!-- Client Script -->
+<script define:vars={{ knowledgeBase }}>
+  const KB = JSON.parse(knowledgeBase);
+  const panel = document.getElementById('ai-panel');
+  const toggle = document.getElementById('ai-toggle');
+  const closeBtn = document.getElementById('ai-close');
+  const msgContainer = document.getElementById('ai-messages');
+  const input = document.getElementById('ai-input');
+  const sendBtn = document.getElementById('ai-send');
+  const chipsContainer = document.getElementById('ai-chips');
+  const firstName = KB.personal.firstName;
+  const fullName = `${KB.personal.firstName} ${KB.personal.lastName}`;
+
+  let chipsVisible = true;
+
+  /* ── Toggle panel ── */
+  function openPanel() {
+    panel.classList.add('ai-panel--open');
+    panel.setAttribute('aria-hidden', 'false');
+    toggle.classList.add('ai-toggle--hidden');
+    input.focus();
+  }
+
+  function closePanel() {
+    panel.classList.remove('ai-panel--open');
+    panel.setAttribute('aria-hidden', 'true');
+    toggle.classList.remove('ai-toggle--hidden');
+  }
+
+  toggle.addEventListener('click', openPanel);
+  closeBtn.addEventListener('click', closePanel);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closePanel();
+  });
+
+  /* ── Helpers ── */
+  function addMessage(text, isBot) {
+    const wrapper = document.createElement('div');
+    wrapper.className = `ai-msg ${isBot ? 'ai-msg--bot' : 'ai-msg--user'}`;
+
+    if (isBot) {
+      const avatar = document.createElement('div');
+      avatar.className = 'ai-msg__avatar';
+      avatar.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg>';
+      wrapper.appendChild(avatar);
+    }
+
+    const bubble = document.createElement('div');
+    bubble.className = 'ai-msg__bubble';
+    bubble.innerHTML = renderMd(text);
+    wrapper.appendChild(bubble);
+
+    msgContainer.appendChild(wrapper);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+
+    /* Auto-close & scroll for section links */
+    bubble.querySelectorAll('a[href^="#"]').forEach((a) => {
+      a.addEventListener('click', (e) => {
+        closePanel();
+      });
+    });
+  }
+
+  function showTyping() {
+    const el = document.createElement('div');
+    el.className = 'ai-msg ai-msg--bot ai-typing';
+    el.innerHTML = '<div class="ai-msg__avatar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14"><path d="M12 8V4H8"/><rect width="16" height="12" x="4" y="8" rx="2"/><path d="M2 14h2"/><path d="M20 14h2"/><path d="M15 13v2"/><path d="M9 13v2"/></svg></div><div class="ai-msg__bubble ai-msg__typing-dots"><span></span><span></span><span></span></div>';
+    msgContainer.appendChild(el);
+    msgContainer.scrollTop = msgContainer.scrollHeight;
+    return el;
+  }
+
+  /* Mini markdown renderer */
+  function renderMd(text) {
+    return text
+      .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+      .replace(/\*(.+?)\*/g, '<em>$1</em>')
+      .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+      .replace(/\n/g, '<br>');
+  }
+
+  /* ── Intent matching ── */
+  function getResponse(query) {
+    const q = query.toLowerCase().trim();
+
+    /* Greetings */
+    if (/^(salut|bonjour|hello|hi|hey|coucou|salam|bonsoir)/.test(q)) {
+      return `Bonjour ! 👋 Je suis l'assistant de **${fullName}**. Comment puis-je vous aider ? Vous pouvez me poser des questions sur ses compétences, sa formation, ses projets, ou comment la contacter.`;
+    }
+
+    /* About */
+    if (/qui\s*(est|es)|about|à\s*propos|présent|profil|parle.*(moi|toi)|describe/.test(q)) {
+      const paragraphs = KB.personal.aboutParagraphs;
+      return `**${fullName}** — ${KB.personal.title}\n\n${paragraphs[0]}\n\n${paragraphs.length > 1 ? paragraphs[1] : ''}\n\n👉 En savoir plus dans la section [À propos](#about)`;
+    }
+
+    /* Skills - specific tech */
+    if (/html|css|javascript|js|python|java|c\b|sql|git/.test(q)) {
+      const techName = q.match(/(html|css|javascript|js|python|java|c\b|sql|git)/i)?.[0] || '';
+      const found = KB.technicalSkills.filter((cat) =>
+        cat.skills.some((s) => s.toLowerCase().includes(techName.toLowerCase()))
+      );
+      if (found.length > 0) {
+        return `Oui ! **${firstName}** maîtrise **${techName.toUpperCase()}** dans la catégorie *${found[0].title}*.\n\n👉 Voir toutes les compétences dans la section [Compétences](#skills)`;
+      }
+      return `Je n'ai pas trouvé **${techName}** dans les compétences listées. Consultez la section [Compétences](#skills) pour voir toutes les technologies.`;
+    }
+
+    /* Skills - general */
+    if (/comp[ée]tence|skill|technolog|tech\b|stack|langage|outil/.test(q)) {
+      const allSkills = KB.technicalSkills.map((cat) => `• **${cat.title}**: ${cat.skills.join(', ')}`).join('\n');
+      return `Voici les compétences techniques de **${firstName}** :\n\n${allSkills}\n\n👉 Section [Compétences](#skills)`;
+    }
+
+    /* Education */
+    if (/formation|[ée]ducation|[ée]tude|universit|[ée]cole|dipl[ôo]me|bac|esisa|parcours\s*acad/.test(q)) {
+      const eduList = KB.education.map((e) => `• **${e.degree}** en *${e.field}* — ${e.institution} (${e.period})`).join('\n');
+      return `Parcours académique de **${firstName}** :\n\n${eduList}\n\n👉 Section [Formation](#education)`;
+    }
+
+    /* Experience */
+    if (/exp[ée]rience|stage|emploi|travail|job|freelance/.test(q)) {
+      if (KB.experiences.length === 0) {
+        return `**${firstName}** est actuellement étudiante en première année et se concentre sur ses études et projets académiques. Elle est disponible pour un stage !\n\n👉 Section [Contact](#contact)`;
+      }
+      const expList = KB.experiences.map((e) => `• **${e.role}** chez *${e.company}* (${e.period})`).join('\n');
+      return `Expériences de **${firstName}** :\n\n${expList}\n\n👉 Section [Expérience](#experience)`;
+    }
+
+    /* Publications */
+    if (/publication|article|paper|recherche|research/.test(q)) {
+      if (KB.publications.length === 0) {
+        return `**${firstName}** n'a pas encore de publications académiques. Elle se concentre actuellement sur ses études en ingénierie informatique à l'ESISA.`;
+      }
+    }
+
+    /* Projects */
+    if (/projet|project|portfolio|réalis|r[ée]alisation|github|repo/.test(q)) {
+      const projList = KB.projects.map((p) => `• **${p.title}**: ${p.description.substring(0, 80)}...`).join('\n');
+      return `Projets de **${firstName}** :\n\n${projList}\n\n👉 Section [Projets](#projects)`;
+    }
+
+    /* Contact */
+    if (/contact|email|mail|t[ée]l[ée]phone|joindre|message|envoyer/.test(q)) {
+      return `Vous pouvez contacter **${firstName}** par :\n\n• 📧 Email : **${KB.personal.emails[0]}**\n• 📍 Localisation : ${KB.personal.location}\n\n👉 Envoyez un message via la section [Contact](#contact)`;
+    }
+
+    /* Social */
+    if (/linkedin|github|social|r[ée]seau|profil|lien/.test(q)) {
+      const links = KB.socialLinks.map((l) => `• [${l.label}](${l.url})`).join('\n');
+      return `Profils en ligne de **${firstName}** :\n\n${links}`;
+    }
+
+    /* Stats */
+    if (/stat|chiffre|nombre|combien/.test(q)) {
+      const statList = KB.stats.map((s) => `• **${s.value}** ${s.label}`).join('\n');
+      return `Quelques chiffres :\n\n${statList}`;
+    }
+
+    /* Navigation */
+    if (/section|naviguer|aller|voir|go\s*to|show/.test(q)) {
+      const navList = KB.navItems.map((n) => `• [${n.label}](${n.href})`).join('\n');
+      return `Voici les sections disponibles :\n\n${navList}`;
+    }
+
+    /* Thanks */
+    if (/merci|thank|thx|cool|super|parfait|genial|g[ée]nial/.test(q)) {
+      return `De rien ! 😊 N'hésitez pas si vous avez d'autres questions sur le profil de **${firstName}**.`;
+    }
+
+    /* Languages */
+    if (/langue|language|arabe|fran[çc]ais|anglais|english|arabic|french/.test(q)) {
+      return `**${firstName}** parle trois langues :\n\n• 🇲🇦 **Arabe** — langue maternelle\n• 🇫🇷 **Français** — courant\n• 🇬🇧 **Anglais** — courant\n\nCela lui permet de communiquer dans des contextes variés.`;
+    }
+
+    /* Availability */
+    if (/disponible|stage|hire|recrut|opportunit/.test(q)) {
+      return `**${firstName}** est actuellement **${KB.personal.availabilityBadge.toLowerCase()}** !\n\n👉 N'hésitez pas à la contacter via la section [Contact](#contact)`;
+    }
+
+    /* Fallback */
+    const topics = ['compétences', 'formation', 'projets', 'contact', 'profils sociaux', 'langues', 'statistiques'];
+    return `Je ne suis pas sûr de comprendre votre question. 🤔\n\nVoici les sujets sur lesquels je peux vous aider :\n${topics.map((t) => `• ${t}`).join('\n')}\n\nEssayez de reformuler ou cliquez sur l'une des suggestions !`;
+  }
+
+  /* ── Send message ── */
+  function handleSend() {
+    const text = input.value.trim();
+    if (!text) return;
+
+    /* Hide chips after first interaction */
+    if (chipsVisible) {
+      chipsContainer.style.display = 'none';
+      chipsVisible = false;
+    }
+
+    addMessage(text, false);
+    input.value = '';
+
+    const typingEl = showTyping();
+    setTimeout(() => {
+      typingEl.remove();
+      const response = getResponse(text);
+      addMessage(response, true);
+    }, 600 + Math.random() * 400);
+  }
+
+  sendBtn.addEventListener('click', handleSend);
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') handleSend();
+  });
+
+  /* Quick action chips */
+  chipsContainer.querySelectorAll('.ai-chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      input.value = chip.getAttribute('data-query') || '';
+      handleSend();
+    });
+  });
+</script>
+
+<style>
+  /* ── Toggle Button ── */
+  .ai-toggle {
+    position: fixed;
+    bottom: 32px;
+    left: 32px;
+    z-index: 950;
+    width: 56px;
+    height: 56px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(15, 23, 42, 0.8);
+    backdrop-filter: blur(16px);
+    border: 1px solid var(--clr-border);
+    border-radius: 50%;
+    color: var(--clr-primary);
+    cursor: pointer;
+    transition: transform 0.3s, opacity 0.3s, box-shadow 0.3s;
+  }
+
+  .ai-toggle:hover {
+    transform: scale(1.08);
+    box-shadow: var(--shadow-glow);
+    border-color: var(--clr-border-hover);
+  }
+
+  .ai-toggle--hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: scale(0.8);
+  }
+
+  .ai-toggle__ring {
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
+    border: 2px solid var(--clr-primary);
+    opacity: 0.4;
+    animation: ring-pulse 2.5s ease-in-out infinite;
+  }
+
+  @keyframes ring-pulse {
+    0%, 100% { transform: scale(1); opacity: 0.4; }
+    50% { transform: scale(1.15); opacity: 0; }
+  }
+
+  /* ── Panel ── */
+  .ai-panel {
+    position: fixed;
+    bottom: 100px;
+    left: 32px;
+    z-index: 960;
+    width: 380px;
+    max-height: 520px;
+    display: flex;
+    flex-direction: column;
+    background: rgba(10, 15, 30, 0.97);
+    backdrop-filter: blur(24px);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    opacity: 0;
+    transform: scale(0.9) translateY(20px);
+    pointer-events: none;
+    transition: opacity 0.35s cubic-bezier(0.34, 1.56, 0.64, 1),
+      transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+    overflow: hidden;
+  }
+
+  .ai-panel--open {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+    pointer-events: auto;
+  }
+
+  /* Header */
+  .ai-panel__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--clr-border);
+  }
+
+  .ai-panel__header-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .ai-panel__avatar {
+    width: 36px;
+    height: 36px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(99, 102, 241, 0.15);
+    border-radius: 50%;
+    color: var(--clr-primary);
+  }
+
+  .ai-panel__name {
+    display: block;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+
+  .ai-panel__status {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 0.7rem;
+    color: var(--clr-success);
+  }
+
+  .ai-panel__status-dot {
+    width: 6px;
+    height: 6px;
+    background: var(--clr-success);
+    border-radius: 50%;
+  }
+
+  .ai-panel__close {
+    background: none;
+    border: none;
+    color: var(--clr-text-muted);
+    cursor: pointer;
+    padding: 4px;
+    border-radius: 4px;
+    transition: color 0.2s;
+  }
+
+  .ai-panel__close:hover {
+    color: var(--clr-text);
+  }
+
+  /* Messages */
+  .ai-panel__messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-height: 200px;
+    max-height: 300px;
+  }
+
+  .ai-msg {
+    display: flex;
+    gap: 8px;
+    animation: msg-in 0.3s ease;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .ai-msg--user {
+    flex-direction: row-reverse;
+  }
+
+  .ai-msg__avatar {
+    width: 28px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(99, 102, 241, 0.15);
+    border-radius: 50%;
+    color: var(--clr-primary);
+    flex-shrink: 0;
+  }
+
+  .ai-msg__bubble {
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-size: 0.85rem;
+    line-height: 1.6;
+    max-width: 85%;
+  }
+
+  .ai-msg--bot .ai-msg__bubble {
+    background: rgba(30, 41, 59, 0.8);
+    border-bottom-left-radius: 4px;
+    color: var(--clr-text);
+  }
+
+  .ai-msg--user .ai-msg__bubble {
+    background: linear-gradient(135deg, var(--clr-primary), var(--clr-accent));
+    border-bottom-right-radius: 4px;
+    color: #fff;
+  }
+
+  .ai-msg__bubble a {
+    color: var(--clr-primary);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .ai-msg--user .ai-msg__bubble a {
+    color: #fff;
+  }
+
+  /* Typing dots */
+  .ai-msg__typing-dots {
+    display: flex;
+    gap: 4px;
+    align-items: center;
+    padding: 12px 16px;
+  }
+
+  .ai-msg__typing-dots span {
+    width: 7px;
+    height: 7px;
+    background: var(--clr-text-muted);
+    border-radius: 50%;
+    animation: typing-bounce 1.2s ease-in-out infinite;
+  }
+
+  .ai-msg__typing-dots span:nth-child(2) { animation-delay: 0.15s; }
+  .ai-msg__typing-dots span:nth-child(3) { animation-delay: 0.3s; }
+
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); }
+    30% { transform: translateY(-6px); }
+  }
+
+  /* Chips */
+  .ai-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 0 16px 12px;
+  }
+
+  .ai-chip {
+    padding: 5px 12px;
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.25);
+    border-radius: 50px;
+    color: var(--clr-primary);
+    font-size: 0.75rem;
+    cursor: pointer;
+    font-family: var(--font-sans);
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .ai-chip:hover {
+    background: rgba(99, 102, 241, 0.2);
+    transform: translateY(-1px);
+  }
+
+  /* Input bar */
+  .ai-panel__input-bar {
+    display: flex;
+    gap: 8px;
+    padding: 12px 16px;
+    border-top: 1px solid var(--clr-border);
+  }
+
+  .ai-panel__input {
+    flex: 1;
+    background: rgba(15, 23, 42, 0.8);
+    border: 1px solid var(--clr-border);
+    border-radius: var(--radius-sm);
+    padding: 10px 14px;
+    color: var(--clr-text);
+    font-family: var(--font-sans);
+    font-size: 0.85rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .ai-panel__input:focus {
+    border-color: var(--clr-primary);
+  }
+
+  .ai-panel__send {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--gradient-primary);
+    border: none;
+    border-radius: var(--radius-sm);
+    color: #fff;
+    cursor: pointer;
+    transition: transform 0.2s;
+  }
+
+  .ai-panel__send:hover {
+    transform: scale(1.05);
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .ai-toggle {
+      width: 48px;
+      height: 48px;
+      bottom: 20px;
+      left: 20px;
+    }
+
+    .ai-panel {
+      left: 12px;
+      right: 12px;
+      bottom: 80px;
+      width: auto;
+    }
+  }
+</style>

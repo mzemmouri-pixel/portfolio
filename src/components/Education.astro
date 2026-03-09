@@ -1,0 +1,194 @@
+---
+/**
+ * Education.astro
+ * ===============
+ * Vertical timeline with gradient dots, pulsing glow,
+ * "Latest" badge, and connecting line.
+ */
+import { education } from '../data/portfolio';
+
+const iconExternalLink = '<path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/>';
+---
+
+<section id="education" class="section">
+  <div class="section__label reveal">
+    <span class="section__number">03</span>
+    <h2 class="section__title">Formation</h2>
+    <span class="section__line"></span>
+  </div>
+
+  <div class="edu__timeline reveal-stagger">
+    {education.map((item, i) => (
+      <div class="edu__item reveal" style={`--i: ${i}`}>
+        <!-- Timeline dot -->
+        <div class="edu__dot-wrapper">
+          <div class="edu__dot"></div>
+        </div>
+
+        <!-- Card -->
+        <div class="edu__card glass-card">
+          <div class="edu__card-header">
+            <span class="edu__period">{item.period}</span>
+            {i === 0 && <span class="edu__badge-latest">Latest</span>}
+          </div>
+          <h3 class="edu__degree">{item.degree}</h3>
+          <p class="edu__field">{item.field}</p>
+          {item.institutionUrl ? (
+            <a href={item.institutionUrl} class="edu__institution" target="_blank" rel="noopener noreferrer">
+              {item.institution}
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="14" height="14">
+                <Fragment set:html={iconExternalLink} />
+              </svg>
+            </a>
+          ) : (
+            <p class="edu__institution-text">{item.institution}</p>
+          )}
+          <p class="edu__desc">{item.description}</p>
+        </div>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .edu__timeline {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  /* Connecting line */
+  .edu__timeline::before {
+    content: '';
+    position: absolute;
+    left: 15px;
+    top: 24px;
+    bottom: 24px;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--clr-primary), var(--clr-accent), transparent);
+  }
+
+  .edu__item {
+    position: relative;
+    margin-bottom: 32px;
+  }
+
+  .edu__item:last-child {
+    margin-bottom: 0;
+  }
+
+  /* Dot */
+  .edu__dot-wrapper {
+    position: absolute;
+    left: -40px;
+    top: 24px;
+    width: 30px;
+    height: 30px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .edu__dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--gradient-primary);
+    box-shadow: 0 0 0 4px var(--clr-bg), 0 0 0 6px rgba(99, 102, 241, 0.3);
+    animation: dot-glow 3s ease-in-out infinite;
+  }
+
+  @keyframes dot-glow {
+    0%, 100% { box-shadow: 0 0 0 4px var(--clr-bg), 0 0 0 6px rgba(99, 102, 241, 0.3); }
+    50% { box-shadow: 0 0 0 4px var(--clr-bg), 0 0 0 10px rgba(99, 102, 241, 0.15); }
+  }
+
+  /* Card */
+  .edu__card {
+    padding: 28px;
+  }
+
+  .edu__card-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+  }
+
+  .edu__period {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    padding: 4px 12px;
+    background: rgba(99, 102, 241, 0.1);
+    border: 1px solid rgba(99, 102, 241, 0.2);
+    border-radius: 50px;
+    color: var(--clr-primary);
+  }
+
+  .edu__badge-latest {
+    font-size: 0.7rem;
+    font-weight: 600;
+    padding: 3px 10px;
+    background: rgba(34, 197, 94, 0.15);
+    border: 1px solid rgba(34, 197, 94, 0.3);
+    border-radius: 50px;
+    color: var(--clr-success);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  .edu__degree {
+    font-size: 1.2rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .edu__field {
+    color: var(--clr-accent);
+    font-weight: 500;
+    margin-bottom: 8px;
+  }
+
+  .edu__institution {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--clr-text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+    transition: color 0.2s;
+  }
+
+  .edu__institution:hover {
+    color: var(--clr-primary);
+  }
+
+  .edu__institution-text {
+    color: var(--clr-text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+  }
+
+  .edu__desc {
+    color: var(--clr-text-muted);
+    font-size: 0.9rem;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 768px) {
+    .edu__timeline::before {
+      display: none;
+    }
+
+    .edu__timeline {
+      padding-left: 0;
+    }
+
+    .edu__dot-wrapper {
+      display: none;
+    }
+
+    .edu__card {
+      padding: 20px;
+    }
+  }
+</style>

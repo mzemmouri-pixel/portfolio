@@ -1,0 +1,30 @@
+---
+/**
+ * index.astro
+ * ===========
+ * Main portfolio page — assembles all active section components
+ * inside the BaseLayout. Sections with no data are not rendered.
+ */
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Hero from '../components/Hero.astro';
+import About from '../components/About.astro';
+import Skills from '../components/Skills.astro';
+import Education from '../components/Education.astro';
+import Projects from '../components/Projects.astro';
+import Contact from '../components/Contact.astro';
+
+import { experiences, publications, certifications } from '../data/portfolio';
+
+const hasExperience = experiences.length > 0;
+const hasPublications = publications.length > 0;
+const hasCertifications = certifications.length > 0;
+---
+
+<BaseLayout>
+  <Hero />
+  <About />
+  <Skills />
+  <Education />
+  <Projects />
+  <Contact />
+</BaseLayout>

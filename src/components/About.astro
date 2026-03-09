@@ -1,0 +1,95 @@
+---
+/**
+ * About.astro
+ * ===========
+ * Two-column grid of numbered cards with accent bar,
+ * staggered reveal animation.
+ */
+import { personalInfo } from '../data/portfolio';
+---
+
+<section id="about" class="section">
+  <div class="section__label reveal">
+    <span class="section__number">01</span>
+    <h2 class="section__title">À propos</h2>
+    <span class="section__line"></span>
+  </div>
+
+  <div class="about__grid reveal-stagger">
+    {personalInfo.aboutParagraphs.map((paragraph, i) => (
+      <div class="about__card glass-card reveal" style={`--i: ${i}`}>
+        <div class="about__accent"></div>
+        <span class="about__number">{String(i + 1).padStart(2, '0')}</span>
+        <p class="about__text">{paragraph}</p>
+      </div>
+    ))}
+  </div>
+</section>
+
+<style>
+  .about__grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+  }
+
+  .about__card {
+    position: relative;
+    padding: 28px 28px 28px 40px;
+    overflow: hidden;
+  }
+
+  /* Vertical accent bar */
+  .about__accent {
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 4px;
+    background: var(--gradient-primary);
+    border-radius: 0 4px 4px 0;
+  }
+
+  /* Top gradient line on hover */
+  .about__card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--gradient-primary);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.4s ease;
+  }
+
+  .about__card:hover::before {
+    transform: scaleX(1);
+  }
+
+  .about__number {
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
+    color: var(--clr-primary);
+    opacity: 0.6;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .about__text {
+    color: var(--clr-text-muted);
+    font-size: 0.95rem;
+    line-height: 1.8;
+  }
+
+  @media (max-width: 768px) {
+    .about__grid {
+      grid-template-columns: 1fr;
+    }
+
+    .about__card {
+      padding: 24px 20px 24px 32px;
+    }
+  }
+</style>
